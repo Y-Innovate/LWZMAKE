@@ -390,6 +390,43 @@ For example:
     MY.APP.OBJ(COB01) : MY.APP.COB(COB01) $(uncond)
     - CALL JUSTECHO $@
 
+### Copybook dependencies with CPYDEPS
+A COBOL program has to be recompiled when one of the copybooks it uses changes, not only when its own source changes. Listing those copybooks by hand in every rule is error prone, so this repository has a sample REXX function `CPYDEPS` that finds them for you.
+
+Prerequisites are resolved for each target when that target is checked, so `$%` can be passed to a function in the prerequisite list:
+
+    #* Compile COBOL source, recompile when the source or one of its
+    #* copybooks changes
+    $(objtgts) : $(cbllib)($%) +
+        ${function CPYDEPS,$(cbldir)/$%.cbl $(cpydir) $(cpylib)}
+    - CALL COBOL6 SYSIN($(cbllib)($%)) SYSLIN($(objlib)($%))+
+    -             SYSLIB($(cpylib)) SYSPRINT($(cbllstlib)($%))
+
+`CPYDEPS` takes 3 space delimited parameters:
+
+- the USS path of the COBOL source
+- the USS directory that holds the copybooks as `<name>.cpy` files
+- the PDS(E) the copybooks are copied to
+
+For example, with a source that has `COPY CPYA.` and `EXEC SQL INCLUDE DCLTAB1 END-EXEC.`, and copybook CPYA that in turn has `COPY CPYB.`:
+
+    deps := ${function CPYDEPS,/u/me/app/COBOL/COB01.cbl +
+                               /u/me/app/COPY MY.APP.COPY}
+    #* deps := MY.APP.COPY(CPYA) MY.APP.COPY(DCLTAB1) MY.APP.COPY(CPYB)
+
+What `CPYDEPS` does:
+
+- It scans columns 8 to 72 for `COPY <name>` and `EXEC SQL INCLUDE <name>`, skipping comment lines. `REPLACING`, `OF`/`IN` and quotes around the name are allowed.
+- It follows `COPY` statements in copybooks, so nested copybooks are included as well.
+- It only returns copybooks that exist in the copybook directory. Copybooks that come from other libraries, like `SQLCA`, `DFHAID` or `CEEIGZCT`, are left out, so they don't cause a *Prerequisite does not exist* error.
+- It reads ISO8859-1 and IBM-1047 files, and works out the encoding per file.
+
+The copybooks it returns should be targets themselves, typically in a rule that copies them from USS to the PDS(E). `LWZMAKE` then processes those targets first, and compares the target with the copybook members once they are up to date.
+
+A REXX function can't report a failure (see [REXX functions](#rexx-functions)), and an empty result would mean a missed recompile. So when `CPYDEPS` can't read a file, it returns `1` instead, which makes the build of the target unconditional.
+
+`CPYDEPS` reads the source in USS rather than the PDS(E) member, so it sees the current `COPY` statements even before the source is copied to the PDS(E).
+
 ## Running LWZMAKE
 As mentioned before, `LWZMAKE` reuses any REXX environment it finds, which makes is it important to choose the best way to run it based on the REXX's you wish to execute and the functionality they require.
 

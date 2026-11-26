@@ -4959,9 +4959,10 @@ ti6               USING TFO_obj,R3
                (CLC,IFFO_P98,NE,=A(0)) THEN
                      ISTB_Init OBJECT=ti6.TFO_ISTB_token,WORK=WORKP98
                      L     R2,IFFO_P98
-                     L     R3,FFO_member-FFO_obj(,R2)
+*                    R3 is the base for ti6, so use R2 for the member
+                     L     R2,FFO_member-FFO_obj(,R2)
                      ISTB_AppendZString OBJECT=ti6.TFO_ISTB_token,     X
-               WORK=WORKP98,ZSTR=0(,R3)
+               WORK=WORKP98,ZSTR=0(,R2)
                   ENDIF
 *
                   IF (CLC,ti6.TFO_tokenType,EQ,=A(TOKEN_TYPE_CLOSEBRACKX
