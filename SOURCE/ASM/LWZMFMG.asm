@@ -2041,9 +2041,17 @@ FMG#99   CEEENTRY AUTO=WORKDSAF99_SIZ,MAIN=NO,BASE=R10
          LR    R15,R3
          MVCL  R2,R14
 *
+*        A data set name is 1 to 44 characters, anything else would
+*        overlay the rest of the CSI field list, so treat it as not
+*        cataloged
+         L     R3,FFO_fnameLen
+         IF (C,R3,LT,=A(1)),OR,(C,R3,GT,=A(44)) THEN
+            XR    R2,R2
+            B     FMG#99_RET
+         ENDIF
+*
          LA    R2,FMG_CSIFIELD
          L     R4,FFO_fname
-         L     R3,FFO_fnameLen
          BCTR  R3,R0
          B     *+10
          MVC   CSIFILTK-CSIFIELD_DSECT(1,R2),0(R4)

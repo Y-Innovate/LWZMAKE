@@ -402,29 +402,7 @@ REX#04   CEEENTRY AUTO=WORKDSAR04_SIZ,MAIN=NO,BASE=R10
             L     R5,REX_EVALBLK_Ptr * EVALBLOCK used by IRXEXEC
             USING EVALBLOCK,R5
             LT    R7,EVALBLOCK_EVLEN
-            IF (NM) THEN         * Result (possibly empty) fits
-               IF (CLC,ISTBPTR_retval_R04,NE,=A(0)),AND,               X
-               (C,R7,GT,=A(0)) THEN
-                  LA    R1,WORKR04
-                  LA    R15,1(,R7)
-                  ST    R15,0(,R1)
-                  LA    R15,retvalZstr_R04
-                  ST    R15,4(,R1)
-                  L     R15,G_GTST
-                  BASR  R14,R15
-*
-                  LA    R6,EVALBLOCK_EVDATA
-                  L     R14,retvalZstr_R04
-                  LR    R15,R7
-                  MVCL  R14,R6
-                  MVI   0(R14),X'00'
-*
-                  L     R2,ISTBPTR_retval_R04
-                  L     R3,retvalZstr_R04
-                  ISTB_AppendZString OBJECT=0(,R2),WORK=WORKR04,       X
-               ZSTR=0(,R3)
-               ENDIF
-            ELSE
+            IF (M) THEN          * Result doesn't fit, EVLEN is -length
                X     R7,=X'FFFFFFFF'
                LA    R7,26(,R7)  * Add 1 plus room for 4A + 8 + 1 zero
                LA    R7,7(,R7)   * Add 7 more to round up
@@ -471,19 +449,42 @@ REX#04   CEEENTRY AUTO=WORKDSAR04_SIZ,MAIN=NO,BASE=R10
                L     R15,G_IRXRLTA
                BASR  R14,R15
 *
-               IF (C,R15,EQ,=A(0)),OR,(C,R15,EQ,=A(4)) THEN
-*                 Only pass on the result if the caller asked for it
-                  IF (CLC,ISTBPTR_retval_R04,NE,=A(0)) THEN
-                     L     R2,ISTBPTR_retval_R04
-                     L     R3,REX_EVALBLK_Ptr
-                     LA    R3,EVALBLOCK_EVDATA-EVALBLOCK(,R3)
-                     ISTB_AppendZString OBJECT=0(,R2),WORK=WORKR04,    X
-               ZSTR=0(,R3)
-                  ENDIF
-               ELSE
+               IF (C,R15,NE,=A(0)),AND,(C,R15,NE,=A(4)) THEN
 *                 IRXRLT GETRLTE failed
                   CALL  CEE3ABD,(=A(1005),=A(3)),MF=(E,WORKR04)
                ENDIF
+*
+*              Return code 0 can still mean the result didn't fit, in
+*              which case EVLEN is negative again
+               L     R5,REX_EVALBLK_Ptr * Larger EVALBLOCK
+               LT    R7,EVALBLOCK_EVLEN
+               IF (M) THEN
+                  CALL  CEE3ABD,(=A(1005),=A(3)),MF=(E,WORKR04)
+               ENDIF
+            ENDIF
+*
+*           Result (possibly empty) is EVLEN bytes in EVDATA, which is
+*           not zero terminated, so copy exactly EVLEN bytes
+            IF (CLC,ISTBPTR_retval_R04,NE,=A(0)),AND,                  X
+               (C,R7,GT,=A(0)) THEN
+               LA    R1,WORKR04
+               LA    R15,1(,R7)
+               ST    R15,0(,R1)
+               LA    R15,retvalZstr_R04
+               ST    R15,4(,R1)
+               L     R15,G_GTST
+               BASR  R14,R15
+*
+               LA    R6,EVALBLOCK_EVDATA
+               L     R14,retvalZstr_R04
+               LR    R15,R7
+               MVCL  R14,R6
+               MVI   0(R14),X'00'
+*
+               L     R2,ISTBPTR_retval_R04
+               L     R3,retvalZstr_R04
+               ISTB_AppendZString OBJECT=0(,R2),WORK=WORKR04,          X
+               ZSTR=0(,R3)
             ENDIF
             DROP  R5
          ENDIF

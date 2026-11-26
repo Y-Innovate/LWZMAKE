@@ -1761,17 +1761,21 @@ TGTFFO   USING FFO_obj,R7
                DO WHILE=(4)
                   MVI   0(R6),X'00'
 *
-                  ISTR_Set OBJECT=ISTR_tgt_P70,WORK=WORKP70,STR=0(,R4)
+*                 Skip an empty word (leading or trailing blanks)
+                  IF (CLI,0(R4),NE,X'00') THEN
+                     ISTR_Set OBJECT=ISTR_tgt_P70,WORK=WORKP70,        X
+               STR=0(,R4)
 *
-                  MVI   varP70,X'00'
-                  MVC   varP70+1(VARIANT_SIZ-1),varP70
-                  MVC   varP70+(vt-VARIANT)(4),=A(VT_UNKNOWN)
-                  MVC   varP70+(value-VARIANT)(4),ISTR_tgt_P70
+                     MVI   varP70,X'00'
+                     MVC   varP70+1(VARIANT_SIZ-1),varP70
+                     MVC   varP70+(vt-VARIANT)(4),=A(VT_UNKNOWN)
+                     MVC   varP70+(value-VARIANT)(4),ISTR_tgt_P70
 *
-                  IAV2_Insert OBJECT=IAV2_tgts_P70,WORK=WORKP70,       X
+                     IAV2_Insert OBJECT=IAV2_tgts_P70,WORK=WORKP70,    X
                INDEX_IN=currIndex_P70,VARIANT_IN=varP70
 *
-                  ASI   currIndex_P70,1
+                     ASI   currIndex_P70,1
+                  ENDIF
 *
                   LA    R6,1(,R6)
                   BCTR  R7,R0
@@ -1790,17 +1794,19 @@ TGTFFO   USING FFO_obj,R7
 *
                MVI   0(R6),X'00'
 *
-               ISTR_Set OBJECT=ISTR_tgt_P70,WORK=WORKP70,STR=0(,R4)
+               IF (CLI,0(R4),NE,X'00') THEN
+                  ISTR_Set OBJECT=ISTR_tgt_P70,WORK=WORKP70,STR=0(,R4)
 *
-               MVI   varP70,X'00'
-               MVC   varP70+1(VARIANT_SIZ-1),varP70
-               MVC   varP70+(vt-VARIANT)(4),=A(VT_UNKNOWN)
-               MVC   varP70+(value-VARIANT)(4),ISTR_tgt_P70
+                  MVI   varP70,X'00'
+                  MVC   varP70+1(VARIANT_SIZ-1),varP70
+                  MVC   varP70+(vt-VARIANT)(4),=A(VT_UNKNOWN)
+                  MVC   varP70+(value-VARIANT)(4),ISTR_tgt_P70
 *
-               IAV2_Insert OBJECT=IAV2_tgts_P70,WORK=WORKP70,          X
+                  IAV2_Insert OBJECT=IAV2_tgts_P70,WORK=WORKP70,       X
                INDEX_IN=currIndex_P70,VARIANT_IN=varP70
 *
-               ASI   currIndex_P70,1
+                  ASI   currIndex_P70,1
+               ENDIF
             ELSE
                ISTR_Set OBJECT=ISTR_tgt_P70,WORK=WORKP70,STR=0(,R4)
 *
