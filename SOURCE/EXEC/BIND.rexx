@@ -16,6 +16,12 @@
 /*              db2subsys:     DB2 subsystem id.                      */
 /*              anything-else: parameters to pass to the BIND stmt.   */
 /*                                                                    */
+/*              The BIND return code is always written to SYSTSPRT,   */
+/*              and when it's not 0 the BIND output is as well, so    */
+/*              warnings are visible. The output always goes to a     */
+/*              SYSOUT data set too. Use VALIDATE(BIND) to have       */
+/*              missing objects or authorizations fail the BIND.      */
+/*                                                                    */
 /* Returns    : 0 when BIND returned 4 or less                        */
 /*              8 when REXX error occurs or when parameter string     */
 /*                contains syntax error                               */
@@ -77,6 +83,16 @@ g.BIND.retcode = RC
 x = OUTTRAP('OFF')
 
 ADDRESS MVS DELSTACK
+
+SAY "BIND return code "g.BIND.retcode
+
+/* A return code of 4 is accepted, but its warnings (for example      */
+/* DSNX200I) should be visible, so then the output is shown here too  */
+IF g.BIND.retcode /= 0 THEN DO
+   DO i = 1 TO _out.0
+      SAY _out.i
+   END
+END
 
 _rc = BPXWDYN("ALLOC SYSOUT(A) REUSE RTDDN(_ddn)")
 
