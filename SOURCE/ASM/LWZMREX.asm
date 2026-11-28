@@ -317,13 +317,27 @@ REX#04   CEEENTRY AUTO=WORKDSAR04_SIZ,MAIN=NO,BASE=R10
             LA    R15,REX_EXECBLK
             ST    R15,REX_EXECBLK_Ptr
 *
-            IF (CLC,callParmLen_R04,EQ,=A(0)) THEN
-               MVC   REX_ARGS(8),=X'FFFFFFFFFFFFFFFF'
+*           Argument 1 is the parameter string, argument 2 is the
+*           .USSHOME directory (without 'HOME=') when it was set
+            LA    R15,REX_ARGS
+            IF (CLC,G_HOME,EQ,=A(0)) THEN
+               IF (CLC,callParmLen_R04,NE,=A(0)) THEN
+                  MVC   0(4,R15),callParmPtr_R04
+                  MVC   4(4,R15),callParmLen_R04
+                  LA    R15,8(,R15)
+               ENDIF
             ELSE
-               MVC   REX_ARGS(4),callParmPtr_R04
-               MVC   REX_ARGS+4(4),callParmLen_R04
-               MVC   REX_ARGS+8(8),=X'FFFFFFFFFFFFFFFF'
+               MVC   0(4,R15),callParmPtr_R04  * Ptr/len 0 if no parm
+               MVC   4(4,R15),callParmLen_R04
+               L     R14,G_HOME
+               LA    R14,5(,R14)               * Skip 'HOME='
+               ST    R14,8(,R15)
+               L     R14,G_HOMELEN
+               SH    R14,=H'6'                 * Minus 'HOME=' and X'00'
+               ST    R14,12(,R15)
+               LA    R15,16(,R15)
             ENDIF
+            MVC   0(8,R15),=X'FFFFFFFFFFFFFFFF'
             LA    R15,REX_ARGS
             ST    R15,REX_ARGS_Ptr
 *

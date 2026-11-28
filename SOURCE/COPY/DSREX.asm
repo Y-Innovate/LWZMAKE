@@ -19,7 +19,7 @@ REX_EVALBLK                  DS    CL(272)
 *
 REX_IRXRLT_FUNCTION          DS    CL8
 *
-REX_ARGS                     DS    CL16
+REX_ARGS                     DS    CL24  * Parm, USS home, end
 REX_REASON                   DS    CL4
 *
 REX_EXECBLK_Ptr              DS    A

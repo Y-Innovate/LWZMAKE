@@ -14,6 +14,8 @@
 /*                                                                    */
 /*              db2subsys:     DB2 subsystem id.                      */
 /*              anything-else: parameters to pass to the BIND stmt.   */
+/*              LWZMAKE passes the .USSHOME directory as a second     */
+/*              argument, which is used to set HOME.                  */
 /*                                                                    */
 /* Returns    : 0 when BIND returned 4 or less                        */
 /*              8 when REXX error occurs or when parameter string     */
@@ -30,6 +32,7 @@
 /* _rc = RESULT                                                       */
 /**********************************************************************/
 PARSE ARG g.arg
+g.ussHome = STRIP(ARG(2))    /* .USSHOME passed by LWZMAKE, if set */
 PARSE SOURCE . . g.rexxname .
 
 CALL init
@@ -122,7 +125,9 @@ RETURN
 /**********************************************************************/
 /* Invoke DFHWS2LS                                                    */
 /**********************************************************************/
-invokeDFHWS2LS: PROCEDURE EXPOSE g. SIGL
+invokeDFHWS2LS: PROCEDURE EXPOSE g. SIGL __environment.
+
+CALL buildEnv
 
 _javadir  = 'java/J8.0_64'
 _ussdir   = 'cicsts61'
@@ -133,7 +138,7 @@ _cmd = '/usr/lpp/cicsts/cicsts61/lib/wsdl/DFHWS2LS'
 _cmd = _cmd" '"_javadir"' '"_ussdir"' '"g.wsdlpath"/"g.service"'"
 _cmd = _cmd" '"_service"' '"_pathmain"'"
 
-CALL BPXWUNIX _cmd,,_stdout.,_stderr.,,1
+CALL BPXWUNIX _cmd,,_stdout.,_stderr.,'_env.',1
 
 CMDRESULT = RESULT
 
@@ -598,6 +603,54 @@ ELSE DO
    g.scanner.currChar = SUBSTR(g.arg, g.scanner.colIndex, 1)
    IF g.scanner.colIndex < g.argLen THEN DO
       g.scanner.peekChar = SUBSTR(g.arg, g.scanner.colIndex + 1, 1)
+   END
+END
+
+RETURN
+
+/**********************************************************************/
+/* Build the environment stem _env. for BPXWUNIX. Copy the current    */
+/* environment (__environment.) if there is one, and make sure HOME   */
+/* is set. HOME comes from, in order of preference:                   */
+/*  1. .USSHOME passed by LWZMAKE as the second argument              */
+/*  2. HOME in the current environment                                */
+/*  3. the home directory in the user's OMVS segment                  */
+/* Shares the caller's variables (no PROCEDURE).                      */
+/**********************************************************************/
+buildEnv:
+
+_env.0 = 0
+_hasHome = 0
+
+IF g.ussHome /= '' THEN DO
+   _env.1 = 'HOME='g.ussHome
+   _env.0 = 1
+   _hasHome = 1
+END
+
+IF DATATYPE(__environment.0,'W') THEN DO
+   DO i = 1 TO __environment.0
+      IF LEFT(__environment.i,5) == 'HOME=' THEN DO
+         IF _hasHome THEN ITERATE   /* .USSHOME takes precedence */
+         _hasHome = 1
+      END
+      _n = _env.0 + 1
+      _env._n = __environment.i
+      _env.0 = _n
+   END
+END
+
+IF \_hasHome THEN DO
+   _x = SYSCALLS('ON')
+   _user = USERID()
+   ADDRESS SYSCALL 'getpwnam (_user) _pw.'
+   IF RC = 0 & RETVAL > 0 THEN DO
+      _n = _env.0 + 1
+      _env._n = 'HOME='_pw.PW_DIR
+      _env.0 = _n
+   END
+   ELSE DO
+      CALL log 'Could not determine home directory for '_user
    END
 END
 
