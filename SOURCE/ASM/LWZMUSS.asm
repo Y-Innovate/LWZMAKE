@@ -494,7 +494,12 @@ USS#05   CEEENTRY AUTO=WORKDSAU05_SIZ,MAIN=NO,BASE=R10
 *        ST    R15,USS_BPX1SPN_ARGSLST+8
          MVC   USS_BPX1SPN_ARGSLST+8(4),STB_lpBuf-STB_obj(R5)
 *
-         MVC   USS_BPX1SPN_ENVCNT,=A(1)
+*        Only pass HOME= environment variable if .USSHOME was set
+         IF (CLC,G_HOME,EQ,=A(0)) THEN
+            MVC   USS_BPX1SPN_ENVCNT,=A(0)
+         ELSE
+            MVC   USS_BPX1SPN_ENVCNT,=A(1)
+         ENDIF
 *
 *        LA    R15,ENV0LEN_U05
 *        ST    R15,USS_BPX1SPN_ENVLENS

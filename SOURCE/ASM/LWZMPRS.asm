@@ -5875,8 +5875,10 @@ ti4            USING TFO_obj,R4
             LR    R5,R15
             MVCL  R14,R4
 *
+*           Length includes 'HOME=' and the zero terminator, as
+*           BPX1SPN requires for environment variable lengths
             L     R15,STB_nStrLen-STB_obj(R6)
-            LA    R15,5(,R15)
+            LA    R15,6(,R15)
             ST    R15,G_HOMELEN
 *
             B     PRS#99_WRAPUP
